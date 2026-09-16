@@ -29,3 +29,7 @@
 	*changed kernel, arch label placement
 
 #26.09.16
+
+	*code fixed, can be compiled again
+	*added system family icons to the bar
+	*updated makefile for more compatibility with bsd systems
