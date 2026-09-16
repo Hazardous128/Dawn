@@ -12,3 +12,11 @@
 *added reload key
 *added color scheme configuration
 *added audio, console and parameters icons
+
+##2245
+
+nonchecked
+
+#26.09.15
+
+nonchecked
