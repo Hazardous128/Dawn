@@ -1,19 +1,19 @@
-# MUGbar
+# Dawn
 
-Mugbar for _CoffeeSYS_ systems
+Bar for Unix-like systems
 
 ## Config
 
-Configs are placed in the user .config/coffeesys dir, the file name is mugbar.lua
+Config file is placed in the user .config/hazard dir, the file name is dawn.lua
 
 Default contents of this file are
 
 ```lua
--- ~/.config/coffeesys/mugbar.lua
-palette = {background = "#101010", accent = "#33b5e5"}
+-- ~/.config/coffeesys/dawn.lua
+palette = {background = "#0f0f0f", accent     = "#b20000"}
 elements = {panel_size = "20"}
 keys = {reload = "r"}
-icons = {term = "st &", param = "st -e nano ~/.config/coffeesys/mugbar.lua &", vol = "pavucontrol &"}
+icons = {term = "xterm &",menu = "jgmenu_run &", param = "xterm -e ee ~/.config/coffeesys/dawn.lua &", vol = "pavucontrol &"}
 -- After saving changes press reload key to apply them
 ```
 
@@ -21,43 +21,59 @@ As provided in the code Changes can be applied by using Current `reload` key
 
 ## Compilation
 
-This program is very compact and can be complied on *almost* any Unix-family os, it can be complied easily using `make` command
+This program is very compact and can be complied on *almost* any Unix-family sytyem, it can be complied easily using `make` command
 
 ```Makefile
-PREFIX = /usr/local
-CC     = cc
-CFLAGS = -std=c99 -Wall -Wextra -O2
+PREFIX  ?= /usr/local
+CC      ?= cc
+CFLAGS  ?= -std=c99 -Wall -Wextra -O2
+SRC      = dawn.c
+BIN      = dawn
+LUA_PKG := $(shell for v in lua-5.4 lua-5.3 lua-5.2 lua-5.1; do \
+    if pkg-config --exists $$v 2>/dev/null; then echo $$v; break; fi; \
+done)
 
-UNAME_S := $(shell uname -s)
+all: $(BIN)
 
-X11INC = $(shell pkg-config --cflags x11 xft fontconfig freetype2 lua53 2>/dev/null || pkg-config --cflags x11 xft fontconfig freetype2 lua 2>/dev/null)
-X11LIB = $(shell pkg-config --libs x11 xft fontconfig freetype2 lua53 2>/dev/null || pkg-config --libs x11 xft fontconfig freetype2 lua 2>/dev/null)
-RPATH  =
+$(BIN): $(SRC)
+	@if [ -z "$(LUA_PKG)" ]; then \
+	    echo "  ERROR: Lua pkg-config file not found."; \
+	    echo "  Try: pkg install lua54  (or lua53)"; \
+	    exit 1; \
+	fi
+	@PKG_CFLAGS=`pkg-config --cflags x11 xft fontconfig freetype2 $(LUA_PKG)`; \
+	PKG_LIBS=`pkg-config --libs x11 xft fontconfig freetype2 $(LUA_PKG)`; \
+	OS=`uname -s`; \
+	EXTRA=""; \
+	RPATH=""; \
+	case "$$OS" in \
+	  SunOS)  EXTRA="-lsocket -lnsl"; RPATH="-Wl,-R/usr/X11/lib" ;; \
+	  NetBSD) RPATH="-Wl,-R/usr/pkg/lib -Wl,-R/usr/X11R7/lib" ;; \
+	  OpenBSD) RPATH="-Wl,-R/usr/local/lib -Wl,-R/usr/X11R6/lib" ;; \
+	  Haiku)  EXTRA="-lnetwork" ;; \
+	esac; \
+	echo "  CC      $(CC)"; \
+	echo "  CFLAGS  $(CFLAGS)"; \
+	echo "  LUA     $(LUA_PKG)"; \
+	echo "  X11     $$PKG_CFLAGS"; \
+	echo "  LIBS    $$PKG_LIBS"; \
+	echo "  EXTRA   $$EXTRA $$RPATH"; \
+	$(CC) $(CFLAGS) $$PKG_CFLAGS $(SRC) -o $(BIN) $$PKG_LIBS $$RPATH $$EXTRA -lm
 
-ifeq ($(UNAME_S),NetBSD)
-    export PKG_CONFIG_PATH = /usr/pkg/lib/pkgconfig:/usr/pkg/share/pkgconfig:/usr/X11R7/lib/pkgconfig
-    X11INC = $(shell pkg-config --cflags x11 xft fontconfig freetype2 lua53 2>/dev/null || pkg-config --cflags x11 xft fontconfig freetype2 lua 2>/dev/null)
-    X11LIB = $(shell pkg-config --libs x11 xft fontconfig freetype2 lua53 2>/dev/null || pkg-config --libs x11 xft fontconfig freetype2 lua 2>/dev/null)
-    RPATH  = -Wl,-R/usr/pkg/lib -Wl,-R/usr/X11R7/lib
-endif
+install: $(BIN)
+	install -d $(DESTDIR)$(PREFIX)/bin
+	install -m 755 $(BIN) $(DESTDIR)$(PREFIX)/bin/$(BIN)
 
-CPPFLAGS = $(X11INC)
-LDFLAGS  = $(X11LIB) $(RPATH)
+uninstall:
+	rm -f $(DESTDIR)$(PREFIX)/bin/$(BIN)
 
-all: mugb
-
-mugb: Mugbar.c
-	$(CC) $(CFLAGS) $(CPPFLAGS) Mugbar.c -o mugb $(LDFLAGS)
-
-run: mugb
-	./mugb
+run: $(BIN)
+	./$(BIN)
 
 clean:
-	rm -f mugb
+	rm -f $(BIN)
 
-.PHONY: all run clean
+.PHONY: all install uninstall run clean
 ```
 
-else, if you cant use make you can just reconstruct this command from `Makefile` file like so:
-
-```cc -std=c99 -Wall -Wextra -O2 -I/usr/include/freetype2 -I/usr/include/libpng16 -I/usr/include/lua5.3 Mugbar.c -o mugb -lX11 -lXft -lfontconfig -lfreetype -llua5.3 ``` (for Void Linux)
+else, if you cant use make you can just reconstruct this command from `Makefile.md` file.
